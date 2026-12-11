@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Third Normal Form</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#12151d;--panel:#1a1e2a;--line:#2e3445;--fg:#eceef5;--dim:#a7aec4;
+  --teach:#4c8dff;--pick:#f2b134;--build:#3ecf8e;--write:#c084fc;--mc:#5ac8fa;
+  --ok:#3ecf8e;--bad:#ff5c5c;--navy:#1b2a5e;
+  font-family:"IBM Plex Mono","JetBrains Mono",Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:inherit;font-size:18px;line-height:1.65}
+a{color:var(--teach)}
+header{border-bottom:1px solid var(--line);padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header .t{font-weight:700;letter-spacing:.5px}
+header .t span{color:var(--dim);font-weight:400}
+header .m{font-size:14px;color:var(--dim)}
+main{max-width:1100px;margin:0 auto;padding:22px 24px 90px}
+.prompt{color:var(--dim)}
+.prompt b{color:var(--fg)}
+#levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin:14px 0 22px}
+.lv{border:1px solid var(--line);background:var(--panel);padding:12px 14px;cursor:pointer;border-radius:8px}
+.lv:hover{border-color:var(--dim)}
+.lv.active{border-color:var(--teach)}
+.lv.done{border-color:var(--ok)}
+.lv.locked{opacity:.45;cursor:not-allowed}
+.lv .n{font-size:13px;color:var(--dim)}
+.lv .ttl{font-weight:700}
+.lv .ex{font-size:13px;color:var(--dim);margin-top:4px}
+.card{border:1px solid var(--line);border-left:6px solid var(--line);background:var(--panel);padding:20px 22px;margin:16px 0;border-radius:8px}
+.card.teach{border-left-color:var(--teach)}
+.card.pick{border-left-color:var(--pick)}
+.card.build{border-left-color:var(--build)}
+.card.write{border-left-color:var(--write)}
+.card.mc{border-left-color:var(--mc)}
+.card.done{border-left-color:var(--ok)}
+.tag{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+.tag.teach{color:var(--teach)}.tag.pick{color:var(--pick)}.tag.build{color:var(--build)}.tag.write{color:var(--write)}.tag.mc{color:var(--mc)}
+.exam{font-size:15px;line-height:1.6;color:var(--dim);border:1px dashed var(--line);padding:6px 10px;margin:8px 0;border-radius:3px}
+.exam b{color:var(--fg)}
+table.d{border-collapse:collapse;margin:10px 0;font-size:16px}
+table.d th,table.d td{border:1px solid var(--line);padding:6px 14px;text-align:left;white-space:nowrap}
+table.d th{background:#20243a;cursor:pointer;user-select:none}
+table.d th.sel{background:var(--pick);color:#111}
+table.d th.nosel{cursor:default}
+table.d td.cell{cursor:pointer}
+table.d td.cell.sel{background:var(--pick);color:#111}
+table.d caption{text-align:left;font-weight:700;caption-side:top;padding:2px 0}
+.note{font-size:14px;color:var(--dim)}
+.opts{display:grid;gap:6px;margin:8px 0}
+.opt{border:1px solid var(--line);padding:10px 14px;font-size:17px;cursor:pointer;border-radius:3px}
+.opt:hover{border-color:var(--dim)}
+.opt.sel{border-color:var(--mc);background:#1a2634}
+.opt b{color:var(--mc);margin-right:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+input[type=text],textarea,select{background:#0f1117;color:var(--fg);border:1px solid var(--line);padding:9px 11px;font-family:inherit;font-size:17px;border-radius:3px}
+input[type=text]{min-width:120px}
+textarea{width:100%;min-height:120px;line-height:1.6}
+select{min-width:70px}
+button{background:#232838;color:var(--fg);border:1px solid var(--line);padding:9px 18px;font-family:inherit;font-size:16px;cursor:pointer;border-radius:3px}
+button:hover{border-color:var(--dim)}
+button.go{background:var(--navy);border-color:#2f44a0}
+.fb{margin-top:10px;padding:12px 14px;border-radius:5px;font-size:16px;line-height:1.6;display:none;white-space:pre-wrap}
+.fb.ok{display:block;background:#12301f;color:#bff3d5}
+.fb.bad{display:block;background:#3a1a1a;color:#ffd1d1}
+.fb.hint{display:block;background:#2a2430;color:#e6d4ff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{border:1px solid var(--line);padding:5px 12px;cursor:pointer;border-radius:4px;font-size:16px}
+.chip.key{text-decoration:underline;text-decoration-thickness:2px;border-color:var(--build);background:#143024}
+.chip.fk{font-style:italic;color:var(--pick)}
+.chip.none{opacity:.35}
+.notation{font-family:inherit;background:#0f1117;border:1px solid var(--line);padding:12px 14px;margin:8px 0;border-radius:5px;font-size:18px;line-height:1.8}
+.notation u{text-decoration-thickness:2px}
+.notation i{color:var(--pick)}
+.grid{border-collapse:collapse;margin:10px 0;font-size:16px}
+.grid th,.grid td{border:1px solid var(--line);padding:8px 14px;text-align:center}
+.grid th{background:#20243a}
+.grid td.a{text-align:left;font-weight:700}
+.grid td.c{cursor:pointer;min-width:110px;height:38px;user-select:none}
+.grid td.c.in{background:#1b2a5e}
+.grid td.c.key{background:#143024;text-decoration:underline;text-decoration-thickness:2px}
+.grid td.c.fk{background:#3a2e10;font-style:italic}
+.erd{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.ent{border:2px solid var(--fg);padding:8px 18px;border-radius:3px;font-weight:700;font-size:17px}
+.erd select{min-width:120px}
+.legend{font-size:14px;color:var(--dim);margin:4px 0}
+.legend span{display:inline-block;margin-right:12px}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:middle;border-radius:2px}
+.keybox{font-size:15px;border:1px solid var(--line);padding:10px 12px;margin-top:20px;background:var(--panel);border-radius:4px}
+.keybox code{color:var(--ok);font-size:19px;user-select:all}
+.marks{font-size:14px;color:var(--dim)}
+#board table{border-collapse:collapse;font-size:16px;margin-top:10px}
+#board td,#board th{border:1px solid var(--line);padding:4px 10px}
+.stat{font-size:14px;color:var(--dim)}
+.flat{overflow-x:auto}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.cols{grid-template-columns:1fr}}
+.step{margin:10px 0;padding-left:14px;font-size:17px;border-left:2px solid var(--line)}
+.step b{color:var(--teach)}
+</style>
+</head>
+<body>
+<header>
+  <div class="t">third_normal_form <span>// OCR H446 1.3.2 practice</span></div>
+  <div class="m">Sapere Aude · work in silence · write every answer in your book as well</div>
+</header>
+<main>
+<div id="app"></div>
+</main>
+<script>
+/* ============================================================
+   DATA: ten chunks, each the way the exam asks it.
+   ============================================================ */
+const T = {
+ roster: {cap:"PLAYER (G2 Esports, Siege roster)",h:["player_id","gamertag","role","country","join_year"],r:[["P1","Raze","Entry","FR","2024"],["P2","Kuro","Support","DE","2023"],["P3","Sable","Flex","UK","2025"],["P4","Fenn","IGL","SE","2022"],["P5","Oxide","Hard breach","PL","2025"]]},
+ operator:{cap:"OPERATOR",h:["operator_id","name","side","speed","armour"],r:[["OP1","Ash","Attack","3","1"],["OP2","Thermite","Attack","2","2"],["OP3","Jäger","Defend","2","2"],["OP4","Mute","Defend","1","3"],["OP5","Sledge","Attack","2","2"]]},
+ weapon:{cap:"WEAPON",h:["weapon_id","name","type","damage"],r:[["W1","R4-C","Assault rifle","39"],["W2","556xi","Assault rifle","47"],["W3","416-C","Carbine","38"],["W4","MP5K","SMG","30"],["W5","L85A2","Assault rifle","47"]]},
+ loadout:{cap:"LOADOUT",h:["operator_id","weapon_id"],r:[["OP1","W1"],["OP1","W4"],["OP2","W2"],["OP3","W3"],["OP4","W4"],["OP5","W5"]]},
+ car:{cap:"CAR (supercar hire)",h:["reg","make","model","horsepower","day_rate"],r:[["LX24 PRK","Lamborghini","Huracán","631","899"],["GT73 RSR","Porsche","911 GT3","502","650"],["MC25 LRN","McLaren","750S","740","1100"],["FF22 ROM","Ferrari","Roma","612","950"]]},
+ hire:{cap:"HIRE",h:["hire_id","reg","customer_id","start_date","days"],r:[["H101","LX24 PRK","C7","2026-12-02","2"],["H102","MC25 LRN","C3","2026-12-05","1"],["H103","LX24 PRK","C3","2026-12-09","3"]]},
+ carflat:{cap:"CAR (as the garage first typed it)",h:["reg","model","make","make_country","make_founded"],r:[["LX24 PRK","Huracán","Lamborghini","Italy","1963"],["GT73 RSR","911 GT3","Porsche","Germany","1931"],["MC25 LRN","750S","McLaren","UK","1985"],["FF22 ROM","Roma","Ferrari","Italy","1939"],["LB19 AVE","Aventador","Lamborghini","Italy","1963"]]},
+ playlistflat:{cap:"PLAYLIST (one row per playlist, as exported)",h:["playlist_id","playlist_name","owner","tracks"],r:[["PL1","Gym","Sable","Sprinter; Doja; Levitating"],["PL2","Late night","Kuro","Doja; Birds of a Feather"],["PL3","Pre-match","Raze","Sprinter; Levitating; Houdini; Doja"]]},
+ resultflat:{cap:"RESULT (as the stadium typed it)",h:["athlete_id","event_id","athlete_name","country","event_name","time"],r:[["A1","E1","K. Adeyemi","GBR","100 m","9.92"],["A1","E2","K. Adeyemi","GBR","200 m","19.88"],["A2","E1","M. Duarte","BRA","100 m","9.97"],["A3","E3","L. Novak","CZE","800 m","1:42.9"],["A2","E2","M. Duarte","BRA","200 m","20.10"]]},
+ matchflat:{cap:"MATCH SHEET (one row per player per match, as the analyst typed it)",h:["match_id","map","opponent","date","player_id","gamertag","operator","kills"],r:[["M1","Clubhouse","FaZe","2026-11-14","P1","Raze","Ash","9"],["M1","Clubhouse","FaZe","2026-11-14","P2","Kuro","Jäger","6"],["M2","Oregon","w7m","2026-11-15","P1","Raze","Sledge","11"],["M2","Oregon","w7m","2026-11-15","P3","Sable","Mute","7"]]},
+};
+
+/* mark-point patterns for written answers: each point is a list of regexes; any one hit earns the point */
+const RX = (...a)=>a.map(s=>new RegExp(s,"i"));
+
+const LEVELS = [
+{id:"parts",title:"Parts",ex:"define entity, attribute, record",ctx:"G2 Esports",
+ teach:[
+  ["Entity","A category of object, person, event or thing of interest to an organisation about which data is recorded. On the exam it is the name of a table: PLAYER, MATCH, OPERATOR."],
+  ["Attribute","A characteristic of an entity: one column. gamertag, role, country."],
+  ["Record","One row: all the attributes of one real thing. P1 Raze Entry FR 2024."],
+  ["Primary key","The attribute that uniquely identifies each record. player_id. It is underlined in standard notation."],
+ ],
+ exam:"<b>How it is asked</b>: \"Define the term entity\" [1]; \"Identify the primary key\" [1]; \"State one attribute\" [1]. One mark, one precise phrase: category of object... data is recorded about.",
+ tasks:[
+  {type:"mc",q:"Look at the table. Which of these is an <b>entity</b>?",table:"roster",opts:["gamertag","PLAYER","Raze","2024"],ans:1,
+   why:"The entity is the category: PLAYER. gamertag is an attribute, Raze is a value, 2024 is a value."},
+  {type:"pick",q:"Click the column that is the <b>primary key</b> of PLAYER.",table:"roster",ans:["player_id"],
+   why:"player_id is the only attribute guaranteed unique for every record. Two players could share a role or a country."},
+  {type:"mc",q:"<b>P3  Sable  Flex  UK  2025</b> is a ...",table:"roster",opts:["entity","attribute","record","key"],ans:2,
+   why:"One whole row is one record."},
+  {type:"write",q:"<b>Define</b> the term <b>entity</b> in the context of this database.",marks:2,
+   pts:[RX("categor","object","thing","person","event","item"),RX("data","information","record","stored")],
+   stems:["Say what kind of thing an entity is (a category of ...).","Say what is done with it (data is ... about it)."],
+   model:"A category of object (person, event or thing) about which data is recorded, such as PLAYER."},
+ ]},
+
+{id:"keys",title:"Keys",ex:"primary, composite, foreign, secondary",ctx:"Siege loadouts",
+ teach:[
+  ["Primary key","Uniquely identifies each record. One per table, underlined."],
+  ["Composite primary key","A primary key made of more than one attribute, because no single attribute is unique. Both parts are underlined."],
+  ["Foreign key","An attribute in one table that is the primary key of another table. It creates the join between the two tables. Written in italics."],
+  ["Secondary key","An attribute used to search a table quickly, because people search by it (a name) rather than by the primary key. An index is built on it."],
+ ],
+ exam:"<b>How it is asked</b>: \"Identify the composite key\" [1]; \"Explain why operator_id is a foreign key in LOADOUT\" [2]; \"Explain why name would be a suitable secondary key\" [2].",
+ tasks:[
+  {type:"pick",q:"Click the <b>primary key</b> of OPERATOR.",table:"operator",ans:["operator_id"],why:"name could be unique today, but a key must be guaranteed unique: use the id."},
+  {type:"pick",q:"LOADOUT records which operator can carry which weapon. Click <b>every</b> attribute that makes up its <b>composite primary key</b>.",table:"loadout",ans:["operator_id","weapon_id"],
+   why:"OP1 appears twice and W4 appears twice. Only the pair (operator_id, weapon_id) is unique, so the key is both."},
+  {type:"mc",q:"In LOADOUT, operator_id is also a ...",table:"loadout",opts:["secondary key","foreign key","record","entity"],ans:1,why:"It is the primary key of OPERATOR appearing in another table: a foreign key. So is weapon_id."},
+  {type:"write",q:"<b>Explain</b> why <b>name</b> would be a suitable <b>secondary key</b> for the OPERATOR table.",marks:2,
+   pts:[RX("search","look ?up","find","query"),RX("index","fast","quick","speed","rather than.*id|instead of.*id|not.*remember")],
+   stems:["What do people do with a name that they do not do with an id?","What is built on a secondary key, and what does that do to the search?"],
+   model:"Players search by the operator's name, not its id (1); an index on name makes that search fast (1)."},
+ ]},
+
+{id:"notation",title:"Notation",ex:"write a table in standard notation",ctx:"Supercar hire",
+ teach:[
+  ["Standard notation","ENTITY(attribute, attribute, attribute). Primary key underlined. Foreign key in italics. Capitals for the entity are optional; the underline is not."],
+  ["Reading it","CAR(<u>reg</u>, make, model, horsepower, day_rate) says: a table called CAR, five attributes, reg identifies each row."],
+  ["Foreign key","HIRE(<u>hire_id</u>, <i>reg</i>, <i>customer_id</i>, start_date, days): reg and customer_id are foreign keys to CAR and CUSTOMER."],
+ ],
+ exam:"<b>How it is asked</b>: \"Describe the tables using the format TableName(primary key, attribute 1, attribute 2...)\" [2 to 4]. One mark for the right attributes, one for the key underlined; a mark lost if a key is missing or an attribute is in the wrong table.",
+ tasks:[
+  {type:"build",q:"Write the CAR table in standard notation. Type the entity name, type the attributes comma-separated, then click an attribute to underline it (key). Click again for foreign key, again to clear.",table:"car",
+   ent:"CAR",attrs:["reg","make","model","horsepower","day_rate"],pk:["reg"],fk:[],
+   why:"CAR(reg, make, model, horsepower, day_rate) with reg underlined."},
+  {type:"build",q:"Write HIRE in standard notation. Underline the primary key. Mark the foreign keys (second click).",table:"hire",
+   ent:"HIRE",attrs:["hire_id","reg","customer_id","start_date","days"],pk:["hire_id"],fk:["reg","customer_id"],
+   why:"hire_id is the key; reg and customer_id are the primary keys of CAR and CUSTOMER, so in HIRE they are foreign keys."},
+  {type:"mc",q:"HIRE(<u>hire_id</u>, <i>reg</i>, <i>customer_id</i>, start_date, days). What does the <b>italic</b> on reg mean?",opts:["reg is the primary key","reg is optional","reg is a foreign key","reg is indexed"],ans:2,why:"Italic marks a foreign key: the primary key of another table (CAR)."},
+ ]},
+
+{id:"rel",title:"Relationships",ex:"one-to-one, one-to-many, many-to-many",ctx:"Spotify",
+ teach:[
+  ["One-to-one","One A has one B, one B has one A. An artist has one verified profile; a profile belongs to one artist."],
+  ["One-to-many","One A has many B, each B has one A. One artist releases many tracks; each track has one main artist."],
+  ["Many-to-many","One A has many B and one B has many A. One playlist holds many tracks; one track sits in many playlists."],
+  ["Drawing it","A rectangle per entity, a line between, a crow's foot (three prongs) on the many end, a single bar on the one end."],
+ ],
+ exam:"<b>How it is asked</b>: \"State the type of relationship between ARTIST and TRACK\" [1]; \"Draw an entity relationship diagram\" [2 to 3]. Draw it: the mark is for the diagram, not a sentence.",
+ tasks:[
+  {type:"erd",q:"One artist releases many tracks; each track has one main artist. Set the ends.",ents:["ARTIST","TRACK"],ans:["one","many"],why:"one on ARTIST, crow's foot (many) on TRACK."},
+  {type:"erd",q:"A playlist holds many tracks; a track can sit in many playlists. Set the ends.",ents:["PLAYLIST","TRACK"],ans:["many","many"],why:"Crow's foot at both ends."},
+  {type:"erd",q:"Each artist has one verified profile; each profile belongs to one artist. Set the ends.",ents:["ARTIST","PROFILE"],ans:["one","one"],why:"A single bar at each end."},
+  {type:"mc",q:"Which of these is a <b>one-to-many</b> relationship?",opts:["PLAYLIST to TRACK","TRACK to ARTIST (main artist)","ARTIST to PROFILE","LISTENER to PLAYLIST they follow"],ans:1,why:"Many tracks, one main artist each. Playlists and tracks are many-to-many; so are listeners and followed playlists."},
+ ]},
+
+{id:"link",title:"Link tables",ex:"resolve a many-to-many",ctx:"Spotify",
+ teach:[
+  ["The problem","A many-to-many cannot be stored directly. Putting playlist_id in TRACK lets a track belong to one playlist only; putting the tracks in PLAYLIST means a list in one cell (not atomic) or a different number of columns per row."],
+  ["The fix","A link table in the middle: PLAYLIST_TRACK(<u>playlist_id</u>, <u>track_id</u>). One row per pair. Each attribute is a foreign key; together they are the composite primary key."],
+  ["The diagram","PLAYLIST one-to-many PLAYLIST_TRACK many-to-one TRACK. Crow's feet point at the link table."],
+ ],
+ exam:"<b>How it is asked</b>: \"Explain why a link table is needed\" [2]; \"Describe the link table using standard notation\" [2]; \"Draw the revised ER diagram\" [3]. The link table's key is both foreign keys, underlined.",
+ tasks:[
+  {type:"write",q:"<b>Explain</b> why the relationship between PLAYLIST and TRACK cannot be stored by adding playlist_id to the TRACK table.",marks:2,
+   pts:[RX("many.?to.?many","many playlists","more than one playlist","several playlists","multiple playlists"),RX("only one","one playlist","single","repeat","duplicat","one value|one cell|atomic")],
+   stems:["Name the type of relationship.","Say what goes wrong with a single playlist_id in TRACK (how many playlists can one track then have?)."],
+   model:"The relationship is many-to-many (1); one playlist_id per track would let a track belong to only one playlist, or the track row would have to be repeated (1)."},
+  {type:"build",q:"Write the link table in standard notation. Name it PLAYLIST_TRACK. Underline the whole key.",ent:"PLAYLIST_TRACK",attrs:["playlist_id","track_id"],pk:["playlist_id","track_id"],fk:[],
+   why:"Both attributes together are the composite primary key; each is also a foreign key."},
+  {type:"erd3",q:"Set the four ends of the resolved diagram.",ents:["PLAYLIST","PLAYLIST_TRACK","TRACK"],ans:["one","many","many","one"],why:"Crow's feet at the link table; single bars at PLAYLIST and TRACK."},
+ ]},
+
+{id:"ri",title:"Referential integrity",ex:"what the database refuses",ctx:"Elite athletes",
+ teach:[
+  ["Rule 1","A primary key value appears once in its table. A second A1 in ATHLETE is refused."],
+  ["Rule 2 (referential integrity)","Every foreign key value must exist as a primary key in the table it points to. A RESULT for athlete A9 is refused if there is no A9 in ATHLETE."],
+  ["Deleting","You cannot delete a record while other records point to it (the athlete with results). Either the delete is refused, or the database is set to cascade: deleting the athlete deletes their results too."],
+ ],
+ exam:"<b>How it is asked</b>: \"Explain what is meant by referential integrity\" [2]; \"Explain why the database refuses to delete athlete A1\" [2]. Use the words foreign key and exists.",
+ tasks:[
+  {type:"mc",q:"ATHLETE holds A1, A2, A3. EVENT holds E1, E2, E3. Which new RESULT row is <b>refused</b>?",opts:["A2, E3, 1:44.0","A3, E1, 10.21","A4, E2, 20.40","A1, E3, 1:45.2"],ans:2,why:"A4 does not exist in ATHLETE, so the foreign key points nowhere. Refused."},
+  {type:"mc",q:"Someone tries to delete athlete A1, who has two RESULT rows. Without cascade set, what happens?",opts:["A1 is deleted and the results stay","A1 is deleted and the results are deleted","The delete is refused","The results move to A2"],ans:2,why:"Orphan results would break referential integrity, so the delete is refused."},
+  {type:"write",q:"<b>Explain</b> what is meant by <b>referential integrity</b>.",marks:2,
+   pts:[RX("foreign key"),RX("exist","match","valid","primary key in|refer.* to a record|point.* to a record|other table")],
+   stems:["Which kind of key is the rule about?","What must be true of its value in the other table?"],
+   model:"Every foreign key value (1) must exist as a primary key value in the table it refers to; records cannot point to a record that is not there (1)."},
+ ]},
+
+{id:"nf1",title:"1NF",ex:"atomic values, no repeating groups",ctx:"Spotify",
+ teach:[
+  ["First normal form","A table is in 1NF if it contains no repeating groups of attributes and every cell holds exactly one value (atomic)."],
+  ["Spotting it","A cell with a list in it (Sprinter; Doja; Levitating). Or columns track1, track2, track3. Either is a repeating group."],
+  ["Fixing it","Split: the thing that repeats becomes its own entity, and a link table joins it back if the relationship is many-to-many."],
+ ],
+ exam:"<b>How it is asked</b>: \"Explain why the table is not in 1NF\" [2]; \"Normalise the table to 1NF\" [3]. The reason is the repeating group; the fix is a table of its own.",
+ tasks:[
+  {type:"pickcell",q:"Click <b>one cell</b> that proves this table is not in 1NF.",table:"playlistflat",ans:[[0,3],[1,3],[2,3]],why:"Any tracks cell: it holds more than one value."},
+  {type:"write",q:"<b>Explain</b> why PLAYLIST is not in first normal form.",marks:2,
+   pts:[RX("repeat","more than one","several","multiple","list","not atomic|atomic"),RX("tracks")],
+   stems:["Say what a 1NF table must not contain.","Name the attribute that breaks it."],
+   model:"The tracks attribute holds several values in one cell (a repeating group) (1), so values are not atomic; 1NF needs one value per cell (1)."},
+  {type:"grid",q:"Normalise to 1NF. Click a cell to put the attribute in a table (blue), click again to make it part of that table's primary key (underlined), again to mark it a foreign key (italic), again to clear.",
+   attrs:["playlist_id","playlist_name","owner","track_id","track_title"],tables:["PLAYLIST","PLAYLIST_TRACK","TRACK"],
+   ans:{PLAYLIST:{playlist_id:2,playlist_name:1,owner:1},PLAYLIST_TRACK:{playlist_id:2,track_id:2},TRACK:{track_id:2,track_title:1}},
+   why:"PLAYLIST(playlist_id, playlist_name, owner); PLAYLIST_TRACK(playlist_id, track_id); TRACK(track_id, track_title). The link table's key is both ids underlined."},
+ ]},
+
+{id:"nf2",title:"2NF",ex:"no partial dependencies",ctx:"Elite athletes",
+ teach:[
+  ["Second normal form","A table is in 2NF if it is in 1NF and has no partial dependencies: no non-key attribute depends on only part of a composite primary key."],
+  ["The test","Only possible with a composite key. Take each non-key attribute. Change one half of the key and keep the other. Does the attribute change? If not, it depends on only one half: partial."],
+  ["Here","RESULT key is (athlete_id, event_id). athlete_name depends on athlete_id alone: K. Adeyemi stays K. Adeyemi whatever the event. Partial. time depends on both: whole key, fine."],
+  ["Fixing it","Move the partial attribute to the table of the half it depends on: athlete_name goes to ATHLETE."],
+ ],
+ exam:"<b>How it is asked</b>: \"Explain why the table is not in 2NF\" [2]; \"Normalise to 2NF\" [3]. Say partial dependency and name the attribute and the part of the key.",
+ tasks:[
+  {type:"pick",q:"The key of RESULT is (athlete_id, event_id). Click <b>every</b> attribute that depends on only <b>part</b> of the key.",table:"resultflat",ans:["athlete_name","country","event_name"],
+   why:"athlete_name and country depend on athlete_id alone; event_name depends on event_id alone. time depends on both (the same athlete runs different times in different events)."},
+  {type:"mc",q:"Where does <b>event_name</b> go when the table is normalised?",opts:["Stays in RESULT","ATHLETE","EVENT","A new link table"],ans:2,why:"It depends on event_id, so it belongs with event_id's own table: EVENT."},
+  {type:"grid",q:"Normalise RESULT to 2NF. Click cells: table (blue), key (underlined), foreign key (italic).",
+   attrs:["athlete_id","athlete_name","country","event_id","event_name","time"],tables:["ATHLETE","EVENT","RESULT"],
+   ans:{ATHLETE:{athlete_id:2,athlete_name:1,country:1},EVENT:{event_id:2,event_name:1},RESULT:{athlete_id:2,event_id:2,time:1}},
+   why:"ATHLETE(athlete_id, athlete_name, country); EVENT(event_id, event_name); RESULT(athlete_id, event_id, time). time stays because it depends on the whole key."},
+  {type:"write",q:"<b>Explain</b> why RESULT (as typed) is not in 2NF.",marks:2,
+   pts:[RX("partial"),RX("athlete_name|country|event_name"),RX("part of the key|only.*athlete_id|only.*event_id|one part|half")],
+   stems:["Name the kind of dependency.","Name an attribute that has it.","Say which part of the key it depends on."],
+   model:"It has a partial dependency (1): athlete_name depends on athlete_id only, which is just part of the composite key (athlete_id, event_id) (1)."},
+ ]},
+
+{id:"nf3",title:"3NF",ex:"no non-key dependencies",ctx:"Supercar hire",
+ teach:[
+  ["Third normal form","A table is in 3NF if it is in 2NF and has no non-key (transitive) dependencies: no non-key attribute depends on another non-key attribute."],
+  ["The line","Every attribute depends on the key, the whole key, and nothing but the key."],
+  ["Here","CAR key is reg. make_country depends on make, not on reg: Lamborghini is Italian whichever car it is. Change the make and the country changes; change the reg and keep the make, it does not. Non-key dependency."],
+  ["Fixing it","Give the non-key attribute its own table with the attribute it depends on as key: MAKE(make, make_country, make_founded). make stays in CAR as a foreign key."],
+ ],
+ exam:"<b>How it is asked</b>: \"Explain why CAR is not in 3NF\" [2]; \"Normalise to 3NF\" [3]. Say non-key dependency (or transitive), name both attributes.",
+ tasks:[
+  {type:"pick",q:"Key: reg. Click <b>every</b> attribute that depends on a <b>non-key</b> attribute rather than on reg.",table:"carflat",ans:["make_country","make_founded"],
+   why:"Both depend on make. Two Lamborghinis share Italy and 1963, so those facts belong to the make, not the car."},
+  {type:"grid",q:"Normalise CAR to 3NF. Click cells: table (blue), key (underlined), foreign key (italic).",
+   attrs:["reg","model","make","make_country","make_founded"],tables:["CAR","MAKE"],
+   ans:{CAR:{reg:2,model:1,make:3},MAKE:{make:2,make_country:1,make_founded:1}},
+   why:"CAR(reg, model, make*) with make as a foreign key; MAKE(make, make_country, make_founded)."},
+  {type:"write",q:"<b>Explain</b> why the original CAR table is not in 3NF.",marks:2,
+   pts:[RX("non.?key","transitive"),RX("make_country|make_founded"),RX("depend.* on make|on the make|on make\\b|not on reg|not.*the key")],
+   stems:["Name the kind of dependency.","Name the attribute that has it.","Say what it depends on instead of the key."],
+   model:"It has a non-key (transitive) dependency (1): make_country depends on make, which is not the key, rather than on reg (1)."},
+ ]},
+
+{id:"full",title:"To 3NF",ex:"the whole thing, the way Q8 asks it",ctx:"G2 Esports",
+ teach:[
+  ["The routine","1. Find the repeating group and split it out (1NF). 2. Find any composite key and move the partial attributes to the half they belong to (2NF). 3. Find attributes that depend on another non-key attribute and give them their own table (3NF). 4. Write every table in standard notation, keys underlined, foreign keys italic."],
+  ["Why normalise","No redundancy (each fact stored once); consistency (one fact to update, so no update anomaly); no deletion of a record taking an unrelated fact with it; smaller tables, faster searches; fewer errors on insert."],
+ ],
+ exam:"<b>How it is asked</b>: \"Normalise the data to third normal form, showing each table in standard notation\" [5 to 6]; \"Explain two advantages of normalising the database\" [4]; \"Describe what is meant by third normal form\" [2].",
+ tasks:[
+  {type:"grid",q:"The analyst's match sheet. Normalise it to 3NF. Click cells: table (blue), key (underlined), foreign key (italic). The key of APPEARANCE is both ids.",table:"matchflat",
+   attrs:["match_id","map","opponent","date","player_id","gamertag","operator","kills"],tables:["MATCH","PLAYER","APPEARANCE"],
+   ans:{MATCH:{match_id:2,map:1,opponent:1,date:1},PLAYER:{player_id:2,gamertag:1},APPEARANCE:{match_id:2,player_id:2,operator:1,kills:1}},
+   why:"MATCH(match_id, map, opponent, date); PLAYER(player_id, gamertag); APPEARANCE(match_id, player_id, operator, kills). operator and kills depend on the pair: which operator this player used in this match."},
+  {type:"write",q:"<b>Explain two advantages</b> of storing the match data in third normal form rather than as the sheet.",marks:4,
+   pts:[RX("redundan","duplicat","repeat","once"),RX("update","change","consisten","anomal","one place"),RX("smaller","less storage","space","faster","quick","search"),RX("delet","lost","insert","error")],
+   stems:["How many times is each fact stored?","What happens when a fact changes (the opponent's name)?","What does that do to size and speed?","What goes wrong on delete or insert in the flat sheet?"],
+   model:"Each fact is stored once, so no redundancy (1), and a change such as the match date is made in one place so the data stays consistent (1). Tables are smaller, so searches are faster (1), and deleting a player's appearance cannot delete the match itself (1). Any two, explained."},
+  {type:"write",q:"<b>Describe</b> what is meant by <b>third normal form</b>.",marks:2,
+   pts:[RX("2nf|second normal|1nf|first normal|atomic|repeating"),RX("non.?key","transitive","nothing but the key")],
+   stems:["Which form must it already be in?","Which kind of dependency must it not contain?"],
+   model:"A table in 2NF (so 1NF too) (1) with no non-key dependencies: every attribute depends on the key, the whole key and nothing but the key (1)."},
+ ]},
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let S={name:"",done:{},cur:0,attempts:{}};
+try{const s=localStorage.getItem("nf3");if(s)S=Object.assign(S,JSON.parse(s));}catch(e){}
+function save(){try{localStorage.setItem("nf3",JSON.stringify(S))}catch(e){}}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function hash(s){let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))%1000003;return h.toString(36)}
+function levelDone(i){return LEVELS[i].tasks.every((t,j)=>S.done[i+"."+j])}
+function mask(){let m=0;LEVELS.forEach((l,i)=>{if(levelDone(i))m|=1<<i});return m}
+function tasksDone(){return Object.keys(S.done).length}
+function keyCode(){const n=(S.name||"").trim().toLowerCase().replace(/\s+/g,"");if(!n)return"";const m=mask(),d=tasksDone();const body=n+"-"+m.toString(36)+"-"+d.toString(36);return body+"-"+hash(body+"sapere")}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function tableHTML(key,opts={}){
+  const t=T[key];let h=`<div class="flat"><table class="d"><caption>${esc(t.cap)}</caption><tr>`;
+  t.h.forEach((c,i)=>h+=`<th data-c="${i}" class="${opts.pick?"":"nosel"}">${esc(c)}</th>`);h+="</tr>";
+  t.r.forEach((r,ri)=>{h+="<tr>";r.forEach((v,ci)=>h+=`<td ${opts.cells?`class="cell" data-r="${ri}" data-c="${ci}"`:""}>${esc(v)}</td>`);h+="</tr>"});
+  return h+"</table></div>";
+}
+function render(){
+  const app=$("#app");
+  if(location.hash==="#board"){app.innerHTML=boardHTML();bindBoard();return}
+  if(!S.name){app.innerHTML=`<div class="card teach"><div class="tag teach">start</div><p class="prompt">Type your <b>first name</b> exactly as it is on the register. Your key is built from it, so it must match.</p><div class="row"><input type="text" id="nm" placeholder="first name"><button class="go" id="st">Begin</button></div></div>`;
+    $("#st").onclick=()=>{const v=$("#nm").value.trim();if(v){S.name=v;save();render()}};return}
+  let h=`<p class="prompt">Ten chunks. Each one is how one exam question is asked. Read the box, do the tasks, write every answer in your book as well. Colour tells you the job: <span style="color:var(--teach)">read</span> · <span style="color:var(--mc)">choose</span> · <span style="color:var(--pick)">click the table</span> · <span style="color:var(--build)">build the notation</span> · <span style="color:var(--write)">write for marks</span>.</p>`;
+  h+=`<div id="levels">`;
+  LEVELS.forEach((l,i)=>{const locked=i>0&&!levelDone(i-1);h+=`<div class="lv ${i===S.cur?"active":""} ${levelDone(i)?"done":""} ${locked?"locked":""}" data-i="${i}"><div class="n">${String(i+1).padStart(2,"0")} · ${esc(l.ctx)}</div><div class="ttl">${esc(l.title)}</div><div class="ex">${esc(l.ex)}</div></div>`});
+  h+=`</div>`;
+  h+=levelHTML(S.cur);
+  h+=keyHTML();
+  app.innerHTML=h;
+  document.querySelectorAll(".lv").forEach(el=>el.onclick=()=>{const i=+el.dataset.i;if(i>0&&!levelDone(i-1))return;S.cur=i;save();render();window.scrollTo(0,0)});
+  bindLevel(S.cur);
+}
+function keyHTML(){const k=keyCode();return`<div class="keybox">Your key (paste it into Class Notes at the end of every lesson; it records every chunk you have finished):<br><code>${esc(k)}</code><div class="stat">${tasksDone()} of ${LEVELS.reduce((a,l)=>a+l.tasks.length,0)} tasks · ${LEVELS.filter((l,i)=>levelDone(i)).length} of ${LEVELS.length} chunks · name: ${esc(S.name)} <button id="reset" style="font-size:11px;padding:2px 8px;margin-left:10px">change name</button></div></div>`}
+function levelHTML(i){
+  const L=LEVELS[i];let h=`<h2 style="margin:6px 0 2px">${String(i+1).padStart(2,"0")} ${esc(L.title)} <span class="note">// ${esc(L.ctx)}</span></h2>`;
+  h+=`<div class="card teach"><div class="tag teach">read it</div>`;
+  L.teach.forEach(([k,v])=>h+=`<div class="step"><b>${esc(k)}</b> ${v}</div>`);
+  h+=`<div class="exam">${L.exam}</div></div>`;
+  L.tasks.forEach((t,j)=>h+=taskHTML(i,j,t));
+  if(levelDone(i)&&i<LEVELS.length-1)h+=`<div class="card done" id="complete"><div class="tag" style="color:var(--ok)">chunk complete</div>Next chunk unlocked: ${esc(LEVELS[i+1].title)}.</div>`;
+  if(levelDone(i)&&i===LEVELS.length-1)h+=`<div class="card done" id="complete"><div class="tag" style="color:var(--ok)">all ten chunks complete</div>Copy your key into Class Notes. Then go back to chunk 10 and, in your book, normalise the match sheet again from memory without the grid.</div>`;
+  return h;
+}
+function taskHTML(i,j,t){
+  const id=i+"."+j,done=!!S.done[id],cls=t.type==="pick"||t.type==="pickcell"?"pick":t.type==="build"||t.type==="grid"||t.type==="erd"||t.type==="erd3"?"build":t.type;
+  let h=`<div class="card ${cls} ${done?"done":""}" id="t${i}_${j}"><div class="tag ${cls}">task ${j+1} · ${({mc:"choose",pick:"click the table",pickcell:"click the table",build:"build the notation",grid:"build the tables",erd:"draw it",erd3:"draw it",write:"write for marks"})[t.type]}${t.marks?` · [${t.marks}]`:""}${done?" · done":""}</div><p style="font-size:18px">${t.q}</p>`;
+  if(t.table)h+=tableHTML(t.table,{pick:t.type==="pick",cells:t.type==="pickcell"});
+  if(t.type==="mc"){h+=`<div class="opts">`;t.opts.forEach((o,k)=>h+=`<div class="opt" data-k="${k}"><b>${"ABCD"[k]}</b>${esc(o)}</div>`);h+=`</div>`}
+  if(t.type==="build"){h+=`<div class="row"><input type="text" class="ent" placeholder="ENTITY" style="width:180px"><span>(</span><input type="text" class="attrs" placeholder="attribute, attribute, attribute" style="flex:1;min-width:240px"><span>)</span></div><div class="note">Click a chip: once = primary key (underlined), twice = foreign key (italic), three times = clear.</div><div class="chips"></div><div class="notation">&nbsp;</div>`}
+  if(t.type==="grid"){h+=`<div class="flat"><table class="grid"><tr><th>attribute</th>`;t.tables.forEach(n=>h+=`<th>${esc(n)}</th>`);h+=`</tr>`;t.attrs.forEach(a=>{h+=`<tr><td class="a">${esc(a)}</td>`;t.tables.forEach(n=>h+=`<td class="c" data-a="${esc(a)}" data-t="${esc(n)}"></td>`);h+=`</tr>`});h+=`</table></div><div class="legend"><span><i style="background:#1b2a5e"></i>in table</span><span><i style="background:#143024"></i>primary key (underlined)</span><span><i style="background:#3a2e10"></i>foreign key (italic)</span></div><div class="notation">&nbsp;</div>`}
+  if(t.type==="erd"){h+=`<div class="erd"><div class="ent">${esc(t.ents[0])}</div>${endSel(0)}<span>———</span>${endSel(1)}<div class="ent">${esc(t.ents[1])}</div></div>`}
+  if(t.type==="erd3"){h+=`<div class="erd"><div class="ent">${esc(t.ents[0])}</div>${endSel(0)}<span>——</span>${endSel(1)}<div class="ent">${esc(t.ents[1])}</div>${endSel(2)}<span>——</span>${endSel(3)}<div class="ent">${esc(t.ents[2])}</div></div>`}
+  if(t.type==="write"){h+=`<textarea placeholder="Write in full sentences. ${t.marks} marks: ${t.marks} separate points."></textarea><div class="marks">The checker looks for ${t.marks} mark points. It will not show you the answer; it tells you how many you hit.</div>`}
+  h+=`<div class="row"><button class="go chk">Check</button></div><div class="fb"></div></div>`;
+  return h;
+}
+function endSel(k){return`<select class="end" data-k="${k}"><option value="">end?</option><option value="one">one  (single bar  |)</option><option value="many">many (crow's foot  ⋔)</option></select>`}
+
+function notationFrom(ent,attrs,state){ // state: map attr->0/1/2(pk)/3(fk)
+  return esc(ent||"ENTITY")+"("+attrs.map(a=>{const s=state[a]||1;if(s===2)return"<u>"+esc(a)+"</u>";if(s===3)return"<i>"+esc(a)+"</i>";return esc(a)}).join(", ")+")";
+}
+function bindLevel(i){
+  $("#reset").onclick=()=>{S.name="";save();render()};
+  LEVELS[i].tasks.forEach((t,j)=>{
+    const card=$(`#t${i}_${j}`),fb=card.querySelector(".fb"),id=i+"."+j;
+    const say=(ok,msg)=>{fb.className="fb "+(ok?"ok":"bad");fb.textContent=msg};
+    const win=(msg)=>{S.done[id]=1;save();say(true,msg);card.classList.add("done");card.querySelector(".tag").textContent+=" · done";refreshLevels()};
+    const tries=()=>{S.attempts[id]=(S.attempts[id]||0)+1;save();return S.attempts[id]};
+    if(t.type==="mc"){let sel=-1;card.querySelectorAll(".opt").forEach(o=>o.onclick=()=>{sel=+o.dataset.k;card.querySelectorAll(".opt").forEach(x=>x.classList.remove("sel"));o.classList.add("sel")});
+      card.querySelector(".chk").onclick=()=>{if(sel<0)return say(false,"Choose A, B, C or D first.");if(sel===t.ans)win("Correct. "+t.why);else{tries();say(false,"Not that one. Read the box again and ask: which word is the category, which is a column, which is a value?")}}}
+    if(t.type==="pick"){const sel=new Set();card.querySelectorAll("th").forEach(th=>th.onclick=()=>{const c=T[t.table].h[+th.dataset.c];if(sel.has(c)){sel.delete(c);th.classList.remove("sel")}else{sel.add(c);th.classList.add("sel")}});
+      card.querySelector(".chk").onclick=()=>{if(!sel.size)return say(false,"Click at least one column heading.");const a=new Set(t.ans);const ok=a.size===sel.size&&[...a].every(x=>sel.has(x));if(ok)win("Correct. "+t.why);else{const n=tries();let m="Not the right set.";if(sel.size<a.size)m+=" You have too few.";if(sel.size>a.size)m+=" You have too many.";if(n>=2)m+=" Test each column: could two rows share this value? Change one part of the key: does the column change?";say(false,m)}}}
+    if(t.type==="pickcell"){let sel=null;card.querySelectorAll("td.cell").forEach(td=>td.onclick=()=>{card.querySelectorAll("td.cell").forEach(x=>x.classList.remove("sel"));td.classList.add("sel");sel=[+td.dataset.r,+td.dataset.c]});
+      card.querySelector(".chk").onclick=()=>{if(!sel)return say(false,"Click one cell.");if(t.ans.some(([r,c])=>r===sel[0]&&c===sel[1]))win("Correct. "+t.why);else{tries();say(false,"That cell holds one value. Find a cell that holds more than one.")}}}
+    if(t.type==="build"){const st={};const chips=card.querySelector(".chips"),out=card.querySelector(".notation"),entI=card.querySelector(".ent"),attI=card.querySelector(".attrs");
+      const attrs=()=>attI.value.split(",").map(s=>s.trim()).filter(Boolean);
+      const draw=()=>{chips.innerHTML="";attrs().forEach(a=>{const c=document.createElement("span");c.className="chip"+(st[a]===2?" key":st[a]===3?" fk":"");c.textContent=a;c.onclick=()=>{st[a]=st[a]===2?3:st[a]===3?1:2;draw()};chips.appendChild(c)});out.innerHTML=notationFrom(entI.value,attrs(),st)||"&nbsp;"};
+      attI.oninput=draw;entI.oninput=draw;
+      card.querySelector(".chk").onclick=()=>{const as=attrs().map(s=>s.toLowerCase());const want=t.attrs.map(s=>s.toLowerCase());if(entI.value.trim().toUpperCase()!==t.ent)return say(false,"Entity name: use the table's name exactly.");
+        const missing=want.filter(w=>!as.includes(w)),extra=as.filter(a=>!want.includes(a));if(missing.length||extra.length){tries();return say(false,`Attributes: ${missing.length?missing.length+" missing":""}${missing.length&&extra.length?", ":""}${extra.length?extra.length+" that should not be there":""}. Spell them as the table does.`)}
+        const pk=attrs().filter(a=>st[a]===2).map(s=>s.toLowerCase()),fk=attrs().filter(a=>st[a]===3).map(s=>s.toLowerCase());
+        const same=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+        if(!same(pk,t.pk.map(s=>s.toLowerCase()))){const n=tries();return say(false,"Attributes right. The underlined key is not."+(n>=2?" Which attribute (or pair) is unique for every row?":""))}
+        if(!same(fk,t.fk.map(s=>s.toLowerCase()))){const n=tries();return say(false,"Key right. The foreign keys are not."+(n>=2?" A foreign key is the primary key of another table: which attributes here are keys elsewhere?":""))}
+        win("Correct. "+t.why)}}
+    if(t.type==="grid"){const st={};const out=card.querySelector(".notation");
+      const draw=()=>{out.innerHTML=t.tables.map(n=>{const in_=t.attrs.filter(a=>(st[n+"|"+a]||0)>0);if(!in_.length)return null;const m={};in_.forEach(a=>m[a]=st[n+"|"+a]);return notationFrom(n,in_,m)}).filter(Boolean).join("<br>")||"&nbsp;"};
+      card.querySelectorAll("td.c").forEach(td=>td.onclick=()=>{const k=td.dataset.t+"|"+td.dataset.a;st[k]=((st[k]||0)+1)%4;td.className="c "+["","in","key","fk"][st[k]];draw()});
+      card.querySelector(".chk").onclick=()=>{let wrong=0,tbl=new Set();t.tables.forEach(n=>t.attrs.forEach(a=>{const want=(t.ans[n]||{})[a]||0,got=st[n+"|"+a]||0;if(want!==got){wrong++;tbl.add(n)}}));
+        if(!wrong)return win("Correct. "+t.why);const n=tries();let m=`${wrong} cell${wrong>1?"s":""} wrong, in: ${[...tbl].join(", ")}.`;
+        if(n>=2)m+=" Check: every table has a key; a link table's key is both ids; an attribute goes with the thing it describes, not the thing it was typed next to.";
+        if(n>=4)m+=" Count the keys: an attribute that is a key in one table and appears in another is a foreign key there (italic).";say(false,m)}}
+    if(t.type==="erd"||t.type==="erd3"){card.querySelector(".chk").onclick=()=>{const v=[...card.querySelectorAll(".end")].map(s=>s.value);if(v.some(x=>!x))return say(false,"Set every end.");if(v.every((x,k)=>x===t.ans[k]))win("Correct. "+t.why);else{const n=tries();say(false,"Not that shape."+(n>=2?" Read the sentence as two questions: how many B can one A have? how many A can one B have? Many gets the crow's foot.":""))}}}
+    if(t.type==="write"){card.querySelector(".chk").onclick=()=>{const txt=card.querySelector("textarea").value.trim();if(txt.split(/\s+/).length<6)return say(false,"Full sentences: at least one per mark.");
+      const hit=t.pts.map(p=>p.some(r=>r.test(txt)));const n=hit.filter(Boolean).length;const need=Math.min(t.marks,t.pts.length);
+      if(n>=need)return win(`${need}/${need} mark points found. Model answer for your book: ${t.model}`);
+      const k=tries();let m=`${n}/${need} mark points found.`;if(k>=2){m+="\nMissing:";hit.forEach((h,q)=>{if(!h)m+="\n  · "+t.stems[q]})}else m+=" Try again: one precise point per mark, using the words from the box.";say(false,m)}}
+  });
+}
+function refreshLevels(){document.querySelectorAll(".lv").forEach(el=>{const i=+el.dataset.i;el.classList.toggle("done",levelDone(i));el.classList.toggle("locked",i>0&&!levelDone(i-1))});
+  const k=$(".keybox");if(levelDone(S.cur)&&!$("#complete")){const i=S.cur;const d=document.createElement("div");d.className="card done";d.id="complete";d.innerHTML=i<LEVELS.length-1?`<div class="tag" style="color:var(--ok)">chunk complete</div>Next chunk unlocked: ${esc(LEVELS[i+1].title)}. Click it above.`:`<div class="tag" style="color:var(--ok)">all ten chunks complete</div>Copy your key into Class Notes. Then, in your book, normalise the match sheet again from memory without the grid.`;k.parentNode.insertBefore(d,k)}
+  if(k)k.outerHTML=keyHTML();$("#reset").onclick=()=>{S.name="";save();render()}}
+
+/* ============================================================
+   TEACHER BOARD  (#board)
+   ============================================================ */
+function boardHTML(){return`<div class="card teach"><div class="tag teach">teacher board</div><p class="prompt">Paste keys, one per line. Each decodes to name, chunks finished and tasks done. A key whose check digit does not match is marked <b>invalid</b>.</p><textarea id="keys" placeholder="raze-3ff-1b-abc\nkuro-1f-c-xyz"></textarea><div class="row"><button class="go" id="dec">Decode</button><a href="#" onclick="location.hash='';return false">back to the site</a></div><div id="out"></div></div>`}
+function bindBoard(){$("#dec").onclick=()=>{const lines=$("#keys").value.split(/\n/).map(s=>s.trim()).filter(Boolean);let h=`<table><tr><th>name</th><th>chunks</th><th>tasks</th><th>which</th><th>valid</th></tr>`;
+  lines.forEach(l=>{const p=l.split("-");if(p.length!==4){h+=`<tr><td colspan="5">${esc(l)}: not a key</td></tr>`;return}const [n,m,d,c]=p;const ok=hash(n+"-"+m+"-"+d+"sapere")===c;const mk=parseInt(m,36)||0;const which=LEVELS.map((L,i)=>(mk>>i)&1?L.title:null).filter(Boolean).join(", ");
+    h+=`<tr><td>${esc(n)}</td><td>${LEVELS.filter((L,i)=>(mk>>i)&1).length}/${LEVELS.length}</td><td>${parseInt(d,36)||0}</td><td>${esc(which)||"—"}</td><td style="color:${ok?"var(--ok)":"var(--bad)"}">${ok?"ok":"invalid"}</td></tr>`});
+  $("#out").innerHTML=h+"</table>"}}
+window.addEventListener("hashchange",render);
+render();
+</script>
+</body>
+</html>
